@@ -536,7 +536,7 @@ finally
 {
     innerDoc?.Dispose();
 }
-
+                    }
                 }
             }
         }
