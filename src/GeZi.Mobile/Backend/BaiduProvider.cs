@@ -478,16 +478,65 @@ public sealed class BaiduProvider : IPanProvider
                     var j = await PanWv.EvalAsync(ScrapeJs, 6000);
                     if (!string.IsNullOrEmpty(j) && j != "null")
                     {
-                        using var d = JsonDocument.Parse(j);
-                        var root = d.RootElement;
-                        Func<string, string> g = k => root.TryGetProperty(k, out var v) && v.ValueKind == JsonValueKind.String ? v.GetString() ?? "" : "";
-                        var sg = g("sign"); if (sg.Length > 0) meta.Sign = sg;
-                        var tsv = g("ts"); if (tsv.Length > 0) meta.Timestamp = tsv;
-                        var tk = g("tok"); if (tk.Length > 0) meta.Bdstoken = tk;
-                        var ukv = g("uk"); if (ukv.Length > 0 && ukv != "0") meta.Uk = ukv;
-                        var sidv = g("sid"); if (sidv.Length > 0) meta.ShareId = sidv;
-                        LogStore.I("[百度取链] 运行时参数 sign=" + meta.Sign.Length + " ts=" + meta.Timestamp.Length + " tok=" + meta.Bdstoken.Length);
-                    }
+                        
+using var d = JsonDocument.Parse(j);
+JsonElement root = d.RootElement;
+JsonDocument innerDoc = null;
+
+// 兼容 WebView 返回的二次 JSON 编码字符串
+if (root.ValueKind == JsonValueKind.String)
+{
+    var innerJson = root.GetString();
+
+    if (!string.IsNullOrWhiteSpace(innerJson))
+    {
+        innerDoc = JsonDocument.Parse(innerJson);
+        root = innerDoc.RootElement;
+    }
+}
+
+try
+{
+    if (root.ValueKind != JsonValueKind.Object)
+        throw new Exception("百度运行时参数格式不是 JSON 对象");
+
+    Func<string, string> g = k =>
+    {
+        if (!root.TryGetProperty(k, out var v))
+            return "";
+
+        return v.ValueKind switch
+        {
+            JsonValueKind.String => v.GetString() ?? "",
+            JsonValueKind.Number => v.GetRawText(),
+            _ => ""
+        };
+    };
+
+    var sg = g("sign");
+    if (sg.Length > 0) meta.Sign = sg;
+
+    var tsv = g("ts");
+    if (tsv.Length > 0) meta.Timestamp = tsv;
+
+    var tk = g("tok");
+    if (tk.Length > 0) meta.Bdstoken = tk;
+
+    var ukv = g("uk");
+    if (ukv.Length > 0 && ukv != "0") meta.Uk = ukv;
+
+    var sidv = g("sid");
+    if (sidv.Length > 0) meta.ShareId = sidv;
+
+    LogStore.I("[百度取链] 运行时参数 sign=" + meta.Sign.Length
+        + " ts=" + meta.Timestamp.Length
+        + " tok=" + meta.Bdstoken.Length);
+}
+finally
+{
+    innerDoc?.Dispose();
+}
+
                 }
             }
         }
