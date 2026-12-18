@@ -34,7 +34,14 @@ jobs:
         with:
           dotnet-version: '8.0.x'
 
+      - name: Pin .NET SDK 8
+        working-directory: GeZiMobile
+        run: |
+          echo '{"sdk":{"version":"8.0.100","rollForward":"latestFeature"}}' > global.json
+          dotnet --version
+
       - name: Install Android workload
+        working-directory: GeZiMobile
         run: dotnet workload install android
 
       - name: Setup Android SDK
