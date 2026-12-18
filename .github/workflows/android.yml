@@ -38,7 +38,7 @@ jobs:
         run: dotnet workload install android
 
       - name: Setup Android SDK
-        uses: android-actions/setup-android@v3
+        uses: android-actions/setup-android@v4
 
       - name: Install Android SDK Platform 34
         run: sdkmanager "platforms;android-34" "build-tools;34.0.0"
